@@ -1,0 +1,185 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <title>Sumo Bumper Arena 1vs1</title>
+    <style>
+        * { box-sizing: border-box; font-family: 'Segoe UI', Tahoma, sans-serif; user-select: none; }
+        body {
+            background: #090d16;
+            color: #f8fafc;
+            margin: 0;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            min-height: 100vh;
+        }
+        .container {
+            width: 950px;
+            background: #1e293b;
+            border: 2px solid #334155;
+            border-radius: 14px;
+            padding: 22px;
+            box-shadow: 0 12px 35px rgba(0,0,0,0.65);
+        }
+        h1 { margin: 0 0 8px 0; text-align: center; color: #facc15; letter-spacing: 1.5px; }
+        .hidden { display: none !important; }
+        .card {
+            background: #0f172a;
+            border: 1px solid #334155;
+            border-radius: 10px;
+            padding: 16px;
+            margin-bottom: 14px;
+        }
+        .row { display: flex; gap: 16px; }
+        .col { flex: 1; }
+        input, button {
+            padding: 10px 14px;
+            border-radius: 6px;
+            font-size: 14px;
+            width: 100%;
+            margin-top: 8px;
+        }
+        input { background: #1e293b; color: #fff; border: 1px solid #475569; }
+        button {
+            background: #facc15;
+            color: #0f172a;
+            font-weight: bold;
+            border: none;
+            cursor: pointer;
+        }
+        button:hover { background: #fde047; }
+        .btn-green { background: #22c55e; color: #052e16; font-size: 16px; }
+        .btn-green:hover { background: #4ade80; }
+        .room-code {
+            font-size: 30px;
+            font-weight: bold;
+            letter-spacing: 6px;
+            color: #38bdf8;
+            text-align: center;
+            padding: 10px;
+            background: #1e293b;
+            border: 1px dashed #38bdf8;
+            border-radius: 8px;
+        }
+        #toast { text-align: center; color: #f87171; font-weight: bold; min-height: 22px; margin-bottom: 8px; }
+        .hud {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            background: #0f172a;
+            border: 1px solid #334155;
+            border-radius: 8px;
+            padding: 10px 16px;
+            margin-bottom: 10px;
+            font-size: 14px;
+        }
+        .dash-track {
+            width: 110px;
+            height: 10px;
+            background: #334155;
+            border-radius: 5px;
+            overflow: hidden;
+            display: inline-block;
+            vertical-align: middle;
+            margin-left: 6px;
+        }
+        .dash-fill { height: 100%; width: 100%; background: #38bdf8; }
+        .arena-wrap { position: relative; width: 900px; margin: 0 auto; }
+        canvas {
+            display: block;
+            background: #020617;
+            border: 3px solid #334155;
+            border-radius: 10px;
+        }
+        .overlay {
+            position: absolute;
+            inset: 0;
+            background: rgba(2, 6, 23, 0.88);
+            border-radius: 10px;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            text-align: center;
+            padding: 24px;
+        }
+    </style>
+</head>
+<body>
+<div class="container">
+    <h1>SUMO BUMPER ARENA 1vs1</h1>
+    <div id="toast"></div>
+
+    <!-- LOBBY UTAMA -->
+    <div id="lobbySection">
+        <div class="card" style="max-width:440px; margin: 0 auto 14px auto;">
+            <label>Masukkan Nickname Pemain:</label>
+            <input type="text" id="nicknameInput" maxlength="16" placeholder="Contoh: Raka_Sumo" />
+        </div>
+        <div class="row">
+            <div class="col card">
+                <h3>Buat Arena Baru (BO3)</h3>
+                <p style="font-size:13px; color:#94a3b8;">Buat room dan bagikan kode 4 digit ke temanmu.</p>
+                <button id="createBtn">Buat Room Arena</button>
+            </div>
+            <div class="col card">
+                <h3>Gabung Arena Lawan</h3>
+                <input type="text" id="joinCodeInput" maxlength="4" placeholder="Masukkan Kode 4 Digit..." />
+                <button id="joinBtn">Join Room</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- WAITING ROOM -->
+    <div id="roomSection" class="hidden">
+        <div class="row">
+            <div class="col card">
+                <div>Kode Room:</div>
+                <div id="roomCodeText" class="room-code">----</div>
+                <p style="font-size:13px; color:#94a3b8; margin-top:12px;">
+                    Aturan: Dorong bumper lawan keluar dari lingkaran neon! Arena akan terus menyusut seiring waktu.
+                </p>
+            </div>
+            <div class="col card">
+                <h3>Pemain di Arena (1vs1)</h3>
+                <div id="playersList"></div>
+                <button id="readyBtn" class="btn-green" style="margin-top:16px;">SIAP BERTANDING (READY)</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- ARENA PERTANDINGAN -->
+    <div id="arenaSection" class="hidden">
+        <div class="hud">
+            <div>Ronde <strong id="hudRound" style="color:#facc15;">1</strong>/3</div>
+            <div>
+                <span style="color:#38bdf8;">BIRU <strong id="hudBlue">0</strong></span>
+                &nbsp;—&nbsp;
+                <span style="color:#f43f5e;"><strong id="hudRed">0</strong> MERAH</span>
+            </div>
+            <div>
+                Dash Boost (<strong>SPASI</strong>): <strong id="hudDashText">SIAP</strong>
+                <span class="dash-track"><span id="hudDashBar" class="dash-fill"></span></span>
+            </div>
+        </div>
+
+        <div class="arena-wrap">
+            <canvas id="gameCanvas" width="900" height="540"></canvas>
+            <div id="resultOverlay" class="overlay hidden">
+                <h2 id="overlayTitle" style="color:#facc15; font-size:30px; margin-bottom:8px;"></h2>
+                <p id="overlaySub" style="color:#e2e8f0; font-size:16px; margin-bottom:18px;"></p>
+                <button id="backBtn" class="hidden" style="width:auto; padding:12px 24px;">Main Lagi (Kembali ke Room)</button>
+            </div>
+        </div>
+
+        <div style="text-align:center; color:#94a3b8; font-size:13px; margin-top:8px;">
+            Kontrol: <strong>W A S D</strong> atau <strong>Tombol Panah</strong> untuk bergerak &bull; Tekan <strong>SPASI</strong> untuk Dash Tubrukan (Cooldown 2,5 detik)
+        </div>
+    </div>
+</div>
+
+<script src="/socket.io/socket.io.js"></script>
+<script src="client.js"></script>
+</body>
+</html>
